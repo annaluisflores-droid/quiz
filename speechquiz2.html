@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theatre Arts Audio Quiz - Pro Edition</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e74c3c; --success: #27ae60; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 95%; max-width: 700px; text-align: center; }
+        select, input { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; transition: 0.3s; margin: 5px; }
+        button:hover { opacity: 0.9; }
+        .btn-download { background: var(--success); }
+        .timer { font-size: 28px; font-weight: bold; color: var(--accent); margin: 15px 0; }
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: var(--primary); color: white; }
+        .progress-bar { background: #eee; height: 10px; border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        #progress-fill { background: var(--success); height: 100%; width: 0%; transition: 0.5s; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen">
+        <h2>🎭 Theatre Arts Quiz</h2>
+        <p>Select your name to begin the audio examination:</p>
+        <select id="student-select"><option value="">-- Select Your Name --</option></select>
+        <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Question <strong id="q-num">1</strong>/20</span>
+            <div class="timer" id="timer">60</div>
+        </div>
+        <button id="play-btn" onclick="playAudio()" style="background: #27ae60; width: 100%; font-size: 20px; margin: 20px 0;">🔊 Play Audio</button>
+        <input type="text" id="answer-input" placeholder="Listen and type your answer..." autocomplete="off">
+        <button onclick="submitAnswer()" style="width: 100%;">Submit & Next</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>Quiz Complete!</h2>
+        <h3 id="final-score"></h3>
+        <button onclick="showSummary()">View Class Progress</button>
+        <div id="summary-section" class="hidden">
+            <button class="btn-download" onclick="downloadCSV()">📥 Download Excel (CSV)</button>
+            <table id="results-table">
+                <thead><tr><th>Student Name</th><th>Score (/20)</th><th>Timestamp</th></tr></thead>
+                <tbody id="results-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const students = ["ABALUYAN, Blessie", "AGOC, Fritzgerald Earl", "AGUIRRE, Zaira", "ALAPAD, Bealyn", "BILARO, Princess", "BUñAG, Rhaymnis Jevhan", "BURAC, John Patrick", "BUSTAMANTE, Jhonric", "CAMARA, Jasmine", "CASISOLA, Almhira", "CORALES, Janelle", "COROCOTO, John Saimon", "CUBE, Harlyn", "DACILLO, Kim", "DE LOS SANTOS, Cedric", "DELA CRUZ, Lourence", "DORIA, Jazel Michaela", "DORIA, Maria Angelica", "FALCOTILO, Justine Rae", "GONZALES, Realyn", "HERUELA, Kyle Kris Ann", "HITOSIS, Kristine", "IGNACIO, Joybel", "ISIDERIO, John Andrew", "LABORDE, Lance Nikko", "LEDESMA, Danica", "MAGDAONG, Erica Denise Samantha", "MALAPAYA, Leiann Margarette", "MANIPOL, Mark Christian", "MAUMAY, Avril", "MENDEZ, Alliah Norlyn", "MENDOZA, Mark Lester", "MONCADA, Jhawie", "MONTEMAYOR, Dave Joseph", "MONZON, Mischelle", "NIME, Elizabeth", "OLIVEROS, Kate Marielle", "ORARA, Jullianah", "ORONGAN, Andreana Margaret", "ORUGA, Argel", "PAGUIO, Mark Charles", "PEREDO, Yev Marienne", "RAMIREZ, Loiracebell", "REBULANAN, Kris Thomas", "RICAMONTE, Nicole Anne", "RIVERA, Jasmin Claire", "SARMIENTO, Jodel", "SASUMAN, Uzziah Karl", "SINFUEGO, Lyka", "SISTINA, Iries", "TAMONTE, Allen Rey", "URIAS, Crystal Jade", "VICENTE, Rachel Mae", "VIDAL, Paul Justine"];
+
+    const questions = [
+        { q: "A stage play reaches the moment where the protagonist finally confronts their abusive parent, revealing hidden truths.", a: "Climax" },
+        { q: "Loud thunder and rain sound effects are used to intensify a storm scene.", a: "Sound" },
+        { q: "An actor uses strong gestures and a raised voice to show anger during an argument.", a: "Vocal Expression" },
+        { q: "A student explains that a play emphasizes forgiveness and reconciliation as its main message.", a: "Theme" },
+        { q: "A spotlight follows the main character during an emotional monologue.", a: "Lighting" },
+        { q: "A performer pauses before delivering a critical line to create suspense.", a: "Timing" },
+        { q: "The introduction of a play presents the setting, characters, and background information.", a: "Exposition" },
+        { q: "Actors wear traditional Filipino clothing to reflect the historical context of the play.", a: "Costume" },
+        { q: "A performer uses facial expressions to show sadness without speaking.", a: "Facial Expression" },
+        { q: "A character struggles internally between choosing career success or family responsibility.", a: "Internal Conflict" },
+        { q: "The stage is arranged with different levels to show social hierarchy among characters.", a: "Space / Set Design" },
+        { q: "An actor moves slowly across the stage to show fear and hesitation.", a: "Movement" },
+        { q: "Two characters argue because they have opposing goals about their future.", a: "External Conflict" },
+        { q: "Background music gradually increases to build tension in a confrontation scene.", a: "Sound / Music" },
+        { q: "A performer changes tone and pitch to represent different characters in a monologue.", a: "Voice Modulation" },
+        { q: "After the climax, the story begins resolving conflicts and showing consequences.", a: "Falling Action" },
+        { q: "Props such as desks and chairs are used to represent a classroom.", a: "Props" },
+        { q: "Two actors maintain distance and positioning to show tension in their relationship.", a: "Blocking / Positioning" },
+        { q: "The story develops tension gradually leading to a major turning point.", a: "Rising Action" },
+        { q: "Dim lighting and fog effects are used to create a mysterious atmosphere.", a: "Lighting" }
+    ];
+
+    let currentStudent = "", currentIndex = 0, score = 0, timer, timeLeft = 60;
+    const synth = window.speechSynthesis;
+
+    // Initialize list
+    const select = document.getElementById('student-select');
+    students.sort().forEach(s => {
+        let opt = document.createElement('option');
+        opt.value = s; opt.innerHTML = s;
+        select.appendChild(opt);
+    });
+
+    function startQuiz() {
+        currentStudent = select.value;
+        if (!currentStudent) return alert("Please select your name!");
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentIndex >= questions.length) return endQuiz();
+        document.getElementById('q-num').innerText = currentIndex + 1;
+        document.getElementById('progress-fill').style.width = ((currentIndex) / 20 * 100) + "%";
+        document.getElementById('answer-input').value = "";
+        document.getElementById('answer-input').focus();
+        timeLeft = 60;
+        document.getElementById('timer').innerText = timeLeft;
+        playAudio();
+        clearInterval(timer);
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) submitAnswer();
+        }, 1000);
+    }
+
+    function playAudio() {
+        synth.cancel();
+        let utterance = new SpeechSynthesisUtterance(questions[currentIndex].q);
+        utterance.rate = 0.85;
+        synth.speak(utterance);
+    }
+
+    function submitAnswer() {
+        const studentAnswer = document.getElementById('answer-input').value.trim().toLowerCase();
+        const correctAnswer = questions[currentIndex].a.toLowerCase();
+        
+        if (correctAnswer.includes('/') ) {
+            if (correctAnswer.split('/').map(s => s.trim()).includes(studentAnswer)) score++;
+        } else if (studentAnswer === correctAnswer) {
+            score++;
+        }
+        currentIndex++;
+        loadQuestion();
+    }
+
+    function endQuiz() {
+        clearInterval(timer);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = `${currentStudent}: ${score} / 20`;
+        
+        let results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+        results.push({ name: currentStudent, score: score, date: new Date().toLocaleString() });
+        localStorage.setItem('quizResults', JSON.stringify(results));
+    }
+
+    function showSummary() {
+        document.getElementById('summary-section').classList.remove('hidden');
+        const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+        const tbody = document.getElementById('results-body');
+        tbody.innerHTML = "";
+        results.forEach(res => {
+            tbody.innerHTML += `<tr><td>${res.name}</td><td>${res.score}</td><td>${res.date}</td></tr>`;
+        });
+    }
+
+    function downloadCSV() {
+        const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+        let csvContent = "data:text/csv;charset=utf-8,Student Name,Score,Date\n";
+        results.forEach(r => { csvContent += `"${r.name}",${r.score},"${r.date}"\n`; });
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "quiz_results.csv");
+        document.body.appendChild(link);
+        link.click();
+    }
+</script>
+</body>
+</html>
